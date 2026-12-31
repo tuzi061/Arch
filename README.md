@@ -7,7 +7,7 @@
 ## 使用方法
 
 ```bash
-curl -L https://raw.githubusercontent.com/tuzi061/umbriel-noctalia-setup/main/strap.sh | bash
+curl -L https://raw.githubusercontent.com/tuzi061/Arch/main/strap.sh | bash
 ```
 
 `strap.sh` 会从本仓库拉取 main 分支的 tarball 到 `/tmp/tuzi-arch-setup` 并执行 `install.sh`。
