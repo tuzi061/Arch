@@ -1,0 +1,50 @@
+# 外观：模糊 / 圆角 / 阴影 / 标题栏
+#
+# 迁移自 niri 的 blur.kdl、layout.kdl(focus-ring/shadow)、windowrules.kdl(geometry-corner-radius)
+# https://docs.noctalia.dev/umbriel/appearance/
+
+[appearance]
+# 窗口圆角（niri: geometry-corner-radius 8）
+corner_radius = 8
+# 窗口边框宽度（niri: focus-ring width 2，border off）
+border_width = 2
+# 隐藏客户端标题栏（niri: prefer-no-csd）
+prefer_no_csd = true
+
+[appearance.blur]
+# 模糊半径（原配置 radius = 3）
+radius = 3
+# 以下迁移自 niri blur.kdl：passes 3 / noise 0.02 / saturation 1.5
+# （niri 的 offset 3 在 Umbriel 没有对应项，已略过）
+passes = 3
+noise = 0.02
+saturation = 1.5
+
+[appearance.shadow]
+# 迁移自 niri layout.kdl 的 shadow：on / softness 20 / offset x=-4 y=-4
+enabled = true
+softness = 20
+offset_x = -4
+offset_y = -4
+
+# 可选标题栏：无需按住修饰键即可拖动窗口，浮动窗口还可拖拽边框调整大小。
+# [appearance.title_bar]
+# mode = "on" # 跟随客户端的装饰偏好。
+# height = 28
+# font = "sans 10"
+# title_align = "left"
+# button_position = "right"
+# buttons = ["minimize", "maximize", "close"]
+
+# 按钮配色（可选）
+# [colors.title_bar]
+# close = "#FF6B6BFF"
+# close_glyph = "#141419FF"
+# maximize = "#7AA3FFFF"
+# maximize_glyph = "#141419FF"
+# minimize = "#FFD166FF"
+# minimize_glyph = "#141419FF"
+
+# 锁屏迟迟未出现时显示的背景色
+# [colors]
+# backdrop = "#000000FF"

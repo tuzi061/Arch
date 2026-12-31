@@ -1,0 +1,139 @@
+# 窗口规则 + 图层规则
+#
+# 迁移自 niri 的 windowrules.kdl / blur.kdl，以及 um.zip 原版规则。
+# 规则按顺序叠加，靠后的取值覆盖靠前的。
+# https://docs.noctalia.dev/umbriel/window-rules/
+
+# 所有窗口默认启用模糊（niri: background-effect blur true / xray true）
+[[window_rule]]
+blur = true
+
+# Noctalia 设置窗口
+[[window_rule]]
+match.app_id = "^dev\\.noctalia\\.Noctalia$"
+default_floating = true
+default_floating_size_px = { width = 1080, height = 920 }
+
+# Noctalia 屏幕共享选择器
+[[window_rule]]
+match.app_id = "^dev\\.noctalia\\.UmbrielSharePicker$"
+default_floating = true
+default_floating_size_px = { width = 800, height = 600 }
+
+# Noctalia 快捷键面板
+[[window_rule]]
+match.app_id = "^dev\\.noctalia\\.UmbrielShortcuts$"
+default_floating = true
+default_floating_size_px = { width = 940, height = 640 }
+
+# 画中画
+[[window_rule]]
+match.title = "^(Picture-in-Picture|Picture in picture|画中画)$"
+default_floating = true
+default_position = { x = 20, y = 20, anchor = "bottom_right" }
+
+# Steam 通知气泡（niri: notificationtoasts_* 右下角，不抢焦点）
+[[window_rule]]
+match.title = "^notificationtoasts_.+_desktop$"
+default_position = { x = 10, y = 10, anchor = "bottom_right" }
+default_focused = false
+default_pinned = true
+
+# 以浮动模式打开的软件（niri windowrules.kdl 里那一串）
+[[window_rule]]
+match.app_id = [
+  "^imv$",
+  "^com\\.gabm\\.satty$",
+  "^media_info$",
+  "^video2gif$",
+  "^floating-term$",
+  "^nm-connection-editor$",
+  "^blueman-manager$",
+  "^com\\.github\\.hluk\\.copyq$",
+  "^be\\.alexandervanhee\\.gradia$",
+  "^org\\.gnome\\.FileRoller$",
+  "^waypaper$",
+  "^clipse-gui$",
+  "^btrfs-assistant$",
+  "^markpix$",
+  "^better_control\\.py$",
+]
+match.title = [
+  "^音量控制$",
+  "^时钟$",
+  "^Fcitx5 Input Window$",
+  "^文件操作进度$",
+  "^群聊的聊天记录$",
+  "^聊天记录$",
+  "^群相册$",
+  "^日历$",
+  "^重命名$",
+  "^Steam 设置$",
+  "^另存为$",
+]
+default_floating = true
+
+# 浮动且固定尺寸的终端工具（niri: bluetui / impala default-column-width fixed 800）
+[[window_rule]]
+match.app_id = ["^bluetui$", "^impala$"]
+default_floating = true
+default_floating_size_px = { width = 800, height = 800 }
+
+# 剪贴板管理（clipse）
+[[window_rule]]
+match.app_id = "^clipse$"
+default_floating = true
+default_floating_size_px = { width = 625, height = 700 }
+
+# 快速终端（Mod+Slash）
+[[window_rule]]
+match.app_id = "^quickterminal$"
+default_floating = true
+default_position = { x = 20, y = 20, anchor = "top_left" }
+
+# QQ 资料卡/天气弹窗不抢焦点
+[[window_rule]]
+match.app_id = "^QQ$"
+match.title = ["^资料卡$", "^天气$"]
+default_focused = false
+
+# 图片/视频查看器：不透明并浮动
+[[window_rule]]
+match.title = ["^图片查看器$", "^画中画$", "^图片和视频$", "^视频播放器$"]
+default_floating = true
+opacity = 1.0
+
+# 播放器不透明
+[[window_rule]]
+match.app_id = ["^mpv$", "^celluloid$"]
+opacity = 1.0
+
+# GNOME 应用圆角 12（niri: match app-id=^org.gnome. → geometry-corner-radius 12）
+[[window_rule]]
+match.app_id = "^org\\.gnome\\."
+corner_radius = 12
+
+# GNOME 设置类窗口占半屏（niri: default-column-width proportion 0.5）
+[[window_rule]]
+match.app_id = ["^gnome-control-center$", "^pavucontrol$", "^nm-connection-editor$"]
+default_scrolling_extent = 0.5
+
+# 计算器 / 蓝牙 / portal 文件对话框等浮动
+[[window_rule]]
+match.app_id = ["^gnome-calculator$", "^galculator$", "^blueman-manager$", "^xdg-desktop-portal$"]
+default_floating = true
+
+# ==============================================================================
+# 图层规则
+# https://docs.noctalia.dev/umbriel/layer-rules/
+[[layer_rule]]
+match.namespace = "^noctalia-(bar-[^\"]+|notification|dock|panel|attached-panel|osd|desktop-widget-[^\"]*)$"
+blur = true
+blur_ignore_alpha = 0.4
+blur_popups = true
+
+# 面板、Dock、通知与 OSD 悬于窗口之上，因此会对其身后实时显示的内容做模糊。
+# 而栏与桌面小部件位于壁纸之上，继续使用缓存的壁纸模糊。
+[[layer_rule]]
+match.namespace = "^noctalia-(notification|dock|panel|attached-panel|osd)$"
+blur_optimized = false

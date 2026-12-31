@@ -1,0 +1,18 @@
+# 显示器（分辨率 / 位置 / 缩放 / HDR / 色域）
+
+# ==============================================================================
+# 显示器
+# 显示器配置因机器而异。运行 `umbriel outputs` 查看名称与可用模式。
+# https://docs.noctalia.dev/umbriel/outputs/
+#
+# [output.DP-1]
+# mode = "2560x1440@144" # 分辨率与刷新率
+# position = [0, 0]      # 摆放位置
+# scale = 1.25           # 缩放
+# vrr = "fullscreen"     # 可变刷新率（全屏时启用）
+# hdr = "auto"           # HDR 模式
+# sdr_transfer = "gamma22" # 也可用 "srgb"，在 HDR 下对 SDR 做分段解码。
+# color_profile = "edid" # 也可以是 ICC 文件路径。设置 sdr_gamut = "srgb" 可启用
+#                        # SDR 的 LUT 映射与可选的 vcgt 校准。
+# sdr_gamut = "srgb"     # 把未标记色域的 SDR 内容映射到面板色域；
+#                        # "native" 则不做任何映射。

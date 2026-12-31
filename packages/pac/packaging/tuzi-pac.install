@@ -1,0 +1,8 @@
+post_install() {
+    echo -e "\e[1;32m=================================================================\e[0m"
+    echo -e "\e[1;36m  tuzi-pac 安装完成！ / tuzi-pac installed!\e[0m"
+    echo ""
+    echo -e "  安装软件：\e[1;33mpac\e[0m    卸载软件：\e[1;33mpacr\e[0m    配置 AI：\e[1;33mpac config\e[0m"
+    echo -e "  install: \e[1;33mpac\e[0m    remove: \e[1;33mpacr\e[0m    AI settings: \e[1;33mpac config\e[0m"
+    echo -e "\e[1;32m=================================================================\e[0m"
+}

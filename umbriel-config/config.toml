@@ -1,0 +1,38 @@
+# Umbriel 起始配置（汉化拆分版）
+#
+# 将整套文件复制到 ~/.config/umbriel/ 目录下。大多数改动在保存后即时生效。
+# 可用 `umbriel config validate` 校验配置是否正确。
+#
+# 完整参考文档：https://docs.noctalia.dev/umbriel/
+#
+# 注意：下方各分节文件中，被注释掉的配置均为示例，并非内置默认值。
+#
+# 本文件只保留汉化说明与 include 总表，具体配置已按功能拆分：
+#   10-general.toml    常规（autostart/XWayland）+ 合盖事件 + 屏幕共享
+#   30-outputs.toml    显示器（分辨率/位置/缩放/HDR/色域）
+#   40-appearance.toml 模糊 + 标题栏全套 + 按钮配色 + 特效/特效池
+#   50-input.toml      键盘/焦点跟随/触摸/手势 + 全局快捷键覆盖
+#   60-binds.toml      键位总表（应用/媒体/焦点/窗口状态/工作区/便签区）
+#   70-layout.toml     布局选择 + stacking/scrolling 参数 + 标签组
+#   90-rules.toml      窗口规则 + 图层规则
+#   95-overview.toml   总览 + 热角 + 各类动画 + 杂项
+
+# ==============================================================================
+# Include（引入拆分配置）
+
+# 可选的拆分式配置
+# https://docs.noctalia.dev/umbriel/configuration/#include
+[include]
+files = [
+  "10-general.toml",
+  "30-outputs.toml",
+  "40-appearance.toml",
+  "50-input.toml",
+  "60-binds.toml",
+  "70-layout.toml",
+  "90-rules.toml",
+  "95-overview.toml",
+]
+
+[include.optional]
+files = []

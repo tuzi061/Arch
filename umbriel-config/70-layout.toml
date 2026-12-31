@@ -1,0 +1,36 @@
+# 布局：scrolling / stacking / 标签组
+#
+# 迁移自 niri layout.kdl（gaps 10、preset-column-widths 0.333/0.5/0.667、default-column-width 0.5）
+# https://docs.noctalia.dev/umbriel/layout/
+
+[layout]
+# mode = "scrolling" # 可选 "scrolling"、"dwindle"、"master" 或 "stacking"。
+# 窗口间隙（niri: gaps 10）
+gap = 10
+# 预设宽度（niri: preset-column-widths 0.33333 / 0.5 / 0.66667）
+extent_presets = [0.333, 0.5, 0.667]
+
+# 平铺或 stacking 窗口自身的最大化按钮的行为："column" 使用常规布局最大化；
+# "edges" 填满不含保留区（struts）、间隙与边框的可用区域。
+# window-toggle-maximize 动作不受影响。
+# client_maximize = "column"
+
+[layout.stacking]
+# drop_zones = false # 在 stacking 布局中拖动窗口时，禁用边缘与角落投放区。
+
+[layout.scrolling]
+# 新窗口默认宽度（niri: default-column-width { proportion 0.5 }）
+default_extent_fraction = 0.5
+
+# 标签组
+# [layout.tabs]
+# default_display = "normal"
+# new_tab_position = "after_active"
+# middle_click_closes = true
+
+# [appearance.tab_bar]
+# style = "titles"
+# height = 24
+# gap = -1
+# visible = true
+# hide_when_single = false

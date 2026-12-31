@@ -1,0 +1,63 @@
+# 常规（autostart / 环境变量 / XWayland）+ 合盖事件 + 屏幕共享
+#
+# 截图由 Umbriel 的 screenshot-* action 与 Noctalia shell 负责，路径/格式在
+# Noctalia 的 [shell.screenshot] 配置，Umbriel 1.1 无 [screenshot] 段。
+
+# ==============================================================================
+# 常规
+# 可选的会话示例。XWayland 支持默认开启。
+# https://docs.noctalia.dev/umbriel/configuration/#general
+#
+[general]
+# 登录后自动启动：Noctalia shell + fcitx5 输入法（fcitx5 不依赖 XDG autostart）
+autostart = ["noctalia", "fcitx5 -d"]
+# 启动时不弹快捷键教学面板（对应 niri 的 hotkey-overlay skip-at-startup）
+show_cheatsheet = false
+# xwayland = false
+# 让 X11 应用与游戏在缩放显示器上保持清晰；它们将直接看到物理分辨率。
+# xwayland_native_resolution = true
+# Umbriel 会通过 XSETTINGS 广播 X11 界面缩放与光标主题。
+# 若想改用自己的管理器（如 xsettingsd），请关闭此项。
+# xwayland_xsettings = false
+# 指定 X11 游戏使用哪台显示器作为主屏，取值为连接器名
+# 或 `umbriel outputs` 列出的显示器标识。
+# xwayland_primary_output = "DP-1"
+# 未显式同步的 NVIDIA 显示器默认会等待 GPU 渲染完成。
+# 若该变通方案导致卡顿或掉帧，可将其关闭。
+# nvidia_sync_workaround = false
+# 模态对话框会悬挂在父窗口上并跟随其移动。关闭此项可让它们保持普通窗口行为。
+# attach_modal_dialogs = false
+# 允许应用的激活请求聚焦窗口，即使没有可信激活令牌。
+# focus_on_activate = true
+
+# ==============================================================================
+# 环境变量（迁移自 niri config.kdl 的 environment {}）
+# 语言、输入法（fcitx5）、Qt 平台主题
+[environment]
+LANGUAGE = "zh_CN:en"
+LANG = "zh_CN.UTF-8"
+XMODIFIERS = "@im=fcitx"
+QT_IM_MODULES = "wayland;fcitx"
+QT_IM_MODULE = "fcitx"
+SDL_IM_MODULE = "fcitx"
+QT_QPA_PLATFORMTHEME = "gtk3"
+QT_QPA_PLATFORMTHEME_QT6 = "gtk3"
+
+# ==============================================================================
+# 合盖事件
+# 合盖时将笔记本屏幕从桌面移除，开盖后恢复。
+# 请把 eDP-1 替换为 `umbriel outputs` 中显示的名称。
+# https://docs.noctalia.dev/umbriel/configuration/#events
+#
+# [events]
+# lid_close = "umbriel msg output-disable eDP-1"
+# lid_open = "umbriel msg output-enable eDP-1"
+
+# ==============================================================================
+# 屏幕共享
+# 默认情况下，共享进行中首次切换目标的操作会请求确认。
+# 只有在希望快捷键立即生效时才建议关闭此保护。
+# https://docs.noctalia.dev/umbriel/configuration/#screencast
+#
+# [screencast]
+# disable_dynamic_confirmation = true

@@ -1,0 +1,46 @@
+# 输入：键盘 / 鼠标 / 触摸板 + 焦点跟随 + 触摸手势
+#
+# 迁移自 niri config.kdl 的 input{} 与 clipboard{} 段
+# https://docs.noctalia.dev/umbriel/input/
+
+# 关闭中键粘贴（niri: clipboard { disable-primary }）
+[input]
+middle_click_paste = false
+
+[input.keyboard]
+numlock_toggle = true
+# 迁移自 niri: repeat-delay 250 / repeat-rate 35
+repeat_delay = 250
+repeat_rate = 35
+# layout = "" # 默认用系统 keymap；可写 "us,cn"
+# variant = ""
+# options = ""
+
+[input.touchpad]
+# 迁移自 niri touchpad: tap / natural-scroll
+tap = true
+natural_scroll = true
+
+[input.mouse]
+# 迁移自 niri mouse: accel-speed -0.15 / accel-profile "flat"
+accel_profile = "flat"
+sensitivity = -0.15
+
+# 焦点跟随鼠标（可选）
+# [input.focus]
+# follows_mouse = "sloppy" # "off"、"sloppy" 或 "always"
+# hover_raises = false
+
+# 触摸板手势的默认值：三指/四指导航、四指上下开总览
+# [input.touchpad.gestures.three_finger]
+# up = "workspaces"
+# down = "workspaces"
+# left = "workspaces"
+# right = "workspaces"
+# [input.touchpad.gestures.four_finger]
+# up = "overview"
+# down = "overview_spread"
+
+# 全局快捷键覆盖
+# [global_shortcuts."org.example.App"]
+# "push-to-talk" = "Mod+Shift+M"

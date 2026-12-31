@@ -1,0 +1,109 @@
+//! Entries in the desktop's application menu.
+
+use std::path::{Path, PathBuf};
+
+use crate::apps::App;
+use crate::icons;
+use crate::paths::{self, safe_name};
+
+/// A value of a desktop entry, kept to one line.
+fn value(s: &str) -> String { s.replace('\\', "\\\\").replace('\n', "\\n").replace('\r', "\\r").replace('\t', "\\t") }
+fn unvalue(s: &str) -> String {
+    let (mut out, mut it) = (String::new(), s.chars());
+    while let Some(c) = it.next() { out.push(if c != '\\' { c } else { match it.next() { Some('n') => '\n', Some('r') => '\r', Some('t') => '\t', Some('s') => ' ', Some(c) => c, None => '\\' } }); }
+    out
+}
+/// One argument on an Exec line, whatever is in it.
+fn argument(s: &str) -> String {
+    let quoted: String = s.chars().flat_map(|c| match c { '"' | '`' | '$' | '\\' => vec!['\\', c], '%' => vec!['%', '%'], c => vec![c] }).collect();
+    value(&format!("\"{quoted}\""))
+}
+
+fn get<'a>(text: &'a str, key: &str) -> Option<&'a str> { text.lines().find_map(|l| l.strip_prefix(key)?.strip_prefix('=')) }
+/// Whether an entry is this app's. Older ones have the path as it is.
+fn is_of(text: &str, prefix: &Path, a: &App) -> bool {
+    let same = |k: &str, p: &Path| get(text, k).is_some_and(|v| [v, &unvalue(v)].iter().any(|v| Path::new(v) == p || paths::real(Path::new(v)) == paths::real(p)));
+    get(text, "X-Tuzi-Proton-Wrapper-ID") == Some(&a.id) || same("X-Tuzi-Proton-Wrapper-Prefix", prefix) && same("X-Tuzi-Proton-Wrapper-Path", &a.path)
+}
+/// An app's entries, whatever it was called when they were made.
+fn entries(prefix: &Path, a: &App) -> Vec<(PathBuf, String)> {
+    std::fs::read_dir(paths::exported_apps()).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "desktop")).filter_map(|p| { let t = String::from_utf8_lossy(&paths::read(&p, 1 << 20)?).into_owned(); is_of(&t, prefix, a).then_some((p, t)) }).collect()
+}
+
+/// Puts an app in the menu, in place of any entry it has already.
+pub fn add(prefix: &Path, a: &App, wrapper: &Path) -> std::io::Result<PathBuf> {
+    let dir = paths::exported_apps();
+    let old = entries(prefix, a);
+    let base = safe_name(&a.title);
+    let free = |p: &PathBuf| !p.exists() || old.iter().any(|o| o.0 == *p);
+    let file = Some(dir.join(format!("{base}.desktop"))).filter(free).unwrap_or_else(|| dir.join(format!("{base}-{}.desktop", a.id)));
+    let icon = icons::picture(&icons::want(prefix, a)).and_then(|i| { let p = paths::exported_icons().join(format!("{}.png", paths::stem(&file))); paths::write(&p, &i.png()).ok().map(|()| p) });
+    let mut text = String::from("[Desktop Entry]\nType=Application\n");
+    let mut put = |k: &str, v: &str| { text += k; text.push('='); text += v; text.push('\n'); };
+    put("Name", &value(&a.title));
+    put("Comment", &value(&comment(&a.title)));
+    let start = paths::starter(wrapper);
+    let start = [start.get_program()].into_iter().chain(start.get_args()).map(|a| argument(&a.to_string_lossy())).collect::<Vec<_>>().join(" ");
+    put("Exec", &format!("{start} -p {} {}", argument(&prefix.to_string_lossy()), argument(&a.path.to_string_lossy())));
+    put("Icon", &icon.map_or_else(|| "tuzi-proton".into(), |p| value(&p.to_string_lossy())));
+    put("Terminal", "false");
+    put("Categories", "Utility;X-Wine;");
+    put("X-Tuzi-Proton-Wrapper-ID", &a.id);
+    put("X-Tuzi-Proton-Wrapper-Prefix", &value(&prefix.to_string_lossy()));
+    put("X-Tuzi-Proton-Wrapper-Path", &value(&a.path.to_string_lossy()));
+    paths::write(&file, text.as_bytes())?;
+    for (p, t) in old { if p != file { forget(&p, &t, &file)?; } }
+    changed();
+    Ok(file)
+}
+fn comment(title: &str) -> String { format!("Run {title} with tuzi-proton-wrapper") }
+
+/// Deletes an entry and its picture, unless the one that stays has the same.
+fn forget(p: &Path, text: &str, stays: &Path) -> std::io::Result<()> {
+    paths::delete(p)?;
+    let own = get(text, "Icon").map(|i| PathBuf::from(unvalue(i))).filter(|i| i.parent() == Some(&paths::exported_icons()) && paths::stem(i) == paths::stem(p));
+    if let Some(i) = own && paths::stem(p) != paths::stem(stays) { paths::delete(&i)?; }
+    Ok(())
+}
+/// Takes an app out of the menu, if it's there.
+pub fn remove(prefix: &Path, a: &App) -> std::io::Result<()> {
+    let v = entries(prefix, a);
+    for (p, t) in &v { forget(p, t, Path::new(""))?; }
+    if !v.is_empty() { changed(); }
+    Ok(())
+}
+/// Changes what an app is called in the menu, if it's there. Its file stays, as the desktop knows it by that.
+pub fn rename(prefix: &Path, a: &App, title: &str) -> std::io::Result<()> {
+    let v = entries(prefix, a);
+    for (p, t) in &v {
+        let new: String = t.lines().flat_map(|l| [if l.starts_with("Name=") { format!("Name={}", value(title)) } else if l.starts_with("Comment=") { format!("Comment={}", value(&comment(title))) } else { l.into() }, "\n".into()]).collect();
+        paths::write(p, new.as_bytes())?;
+    }
+    if !v.is_empty() { changed(); }
+    Ok(())
+}
+fn changed() { if qingqi::find_program("update-desktop-database").is_some() { std::process::Command::new("update-desktop-database").arg(qingqi::data_dir().join("applications")).stderr(std::process::Stdio::null()).status().ok(); } }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn older_entries_are_known_by_their_path() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().canonicalize().unwrap();
+        let c = p.join("pfx/drive_c/Program Files");
+        std::fs::create_dir_all(c.join("A")).unwrap();
+        std::fs::write(c.join("A/a.exe"), "").unwrap();
+        std::os::unix::fs::symlink("A", c.join("B")).unwrap();
+        let a = App::of(&p, &c.join("A/a.exe"));
+        let text = |id: &str, path: &Path| format!("[Desktop Entry]\nX-Tuzi-Proton-Wrapper-ID={id}\nX-Tuzi-Proton-Wrapper-Prefix={}\nX-Tuzi-Proton-Wrapper-Path={}\n", p.display(), path.display());
+        assert!(is_of(&text(&a.id, Path::new("/x")), &p, &a) && is_of(&text("old", &a.path), &p, &a) && is_of(&text("old", &c.join("B/a.exe")), &p, &a));
+        assert!(!is_of(&text("old", &c.join("B/b.exe")), &p, &a) && !is_of(&text("old", &a.path), Path::new("/other"), &a));
+    }
+    #[test]
+    fn arguments_mean_what_they_say() {
+        assert_eq!(argument("/a b"), "\"/a b\"");
+        assert_eq!(argument("100% \"$x\" `y` \\"), r#""100%% \\"\\$x\\" \\`y\\` \\\\""#);
+        for s in ["a\nb", "tab\t\\n", "\\\\s"] { assert_eq!(unvalue(&value(s)), s); assert!(!value(s).contains('\n')); }
+    }
+}

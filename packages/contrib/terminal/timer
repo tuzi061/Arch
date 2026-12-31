@@ -1,0 +1,221 @@
+#!/bin/bash
+# 描述： 终端闹钟与倒计时
+# Description: Terminal alarm & countdown timer
+# =============================================================================
+# timer v1.0
+# =============================================================================
+# 用法 / Usage:
+#   timer 10m          # 10 分钟后响铃
+#   timer 14:30        # 14:30 响铃
+#   timer 1h 30m       # 组合时长
+#   timer 30s          # 30 秒
+# 时间到后循环播放提示音，按回车停止。
+# Press Enter to stop the alarm when it rings.
+
+set -euo pipefail
+
+# ------------------------------
+# 1. Localization
+# ------------------------------
+if [[ "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" == *zh_CN* ]]; then
+  UI_LANG="zh"
+else
+  UI_LANG="en"
+fi
+
+declare -A MSG
+if [[ "$UI_LANG" == "zh" ]]; then
+  MSG[ALARM_SET]="⏰ 闹钟已设定：%s 后响铃 (目标时刻 %s)"
+  MSG[COUNTDOWN]="⏳ 剩余 %s"
+  MSG[RINGING]="🔔 时间到！按回车停止闹钟..."
+  MSG[STOPPED]="✅ 闹钟已关闭。"
+  MSG[ERR_TIME]="错误：无法识别的时间格式 '%s'"
+  MSG[USAGE]="用法：timer <时间>\n  timer 10m       10 分钟后响铃\n  timer 14:30     14:30 响铃\n  timer 1h 30m    组合时长\n  timer 30s       30 秒"
+  MSG[FALLBACK_BEEP]="⚠ 未找到 pw-play，回退到终端蜂鸣器"
+else
+  MSG[ALARM_SET]="⏰ Alarm set: ringing in %s (target %s)"
+  MSG[COUNTDOWN]="⏳ %s remaining"
+  MSG[RINGING]="🔔 Time's up! Press Enter to stop the alarm..."
+  MSG[STOPPED]="✅ Alarm stopped."
+  MSG[ERR_TIME]="Error: unrecognized time format '%s'"
+  MSG[USAGE]="Usage: timer <time>\n  timer 10m       ring in 10 minutes\n  timer 14:30     ring at 14:30\n  timer 1h 30m    combined duration\n  timer 30s       30 seconds"
+  MSG[FALLBACK_BEEP]="⚠ pw-play not found, falling back to terminal bell"
+fi
+
+# ------------------------------
+# 2. Colors
+# ------------------------------
+NC='\033[0m'
+H_CYAN='\033[1;36m'
+H_YELLOW='\033[1;33m'
+H_GREEN='\033[1;32m'
+H_RED='\033[1;31m'
+
+# ------------------------------
+# 3. Sound file
+# ------------------------------
+SOUND_FILE="/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga"
+[[ ! -f "$SOUND_FILE" ]] && SOUND_FILE="/usr/share/sounds/freedesktop/stereo/complete.oga"
+
+# ------------------------------
+# 4. Parse time argument -> total seconds
+# ------------------------------
+# Returns 0 on success, sets TARGET_EPOCH
+parse_time() {
+  local input=("$@")
+  local total=0
+  local matched=0
+
+  # Try HH:MM format (single arg containing colon)
+  if [[ ${#input[@]} -eq 1 && "$1" == *:* ]]; then
+    local hh mm
+    if [[ "$1" =~ ^([0-9]{1,2}):([0-9]{1,2})$ ]] &&
+      hh=$(( 10#${BASH_REMATCH[1]} )) && mm=$(( 10#${BASH_REMATCH[2]} )) &&
+      [[ $hh -le 23 && $mm -le 59 ]]; then
+      TARGET_EPOCH=$(date -d "today $hh:$mm" +%s)
+
+      # If already passed, schedule for tomorrow
+      if [[ $TARGET_EPOCH -le $(date +%s) ]]; then
+        TARGET_EPOCH=$(date -d "tomorrow $hh:$mm" +%s)
+      fi
+      return 0
+    else
+      printf "${H_RED}${MSG[ERR_TIME]}${NC}\n" "$1"
+      exit 1
+    fi
+  fi
+
+  # Try duration segments: 1h 30m 15s
+  for seg in "${input[@]}"; do
+    if [[ "$seg" =~ ^([0-9]+)([hmsHMS])$ ]]; then
+      local num=$(( 10#${BASH_REMATCH[1]} ))   # 10#: "08" is not octal
+      local unit="${BASH_REMATCH[2],,}"
+      case "$unit" in
+        h) total=$(( total + num * 3600 )) ;;
+        m) total=$(( total + num * 60 )) ;;
+        s) total=$(( total + num )) ;;
+      esac
+      matched=1
+    else
+      printf "${H_RED}${MSG[ERR_TIME]}${NC}\n" "$seg"
+      exit 1
+    fi
+  done
+
+  if [[ $matched -eq 0 ]]; then
+    printf "${H_RED}${MSG[ERR_TIME]}${NC}\n" "$*"
+    exit 1
+  fi
+
+  TARGET_EPOCH=$(( $(date +%s) + total ))
+}
+
+# ------------------------------
+# 5. Format seconds -> human readable
+# ------------------------------
+format_duration() {
+  local s=$1
+  local h=$(( s / 3600 ))
+  local m=$(( (s % 3600) / 60 ))
+  local sec=$(( s % 60 ))
+  if [[ $h -gt 0 ]]; then
+    printf "%dh %dm %ds" "$h" "$m" "$sec"
+  elif [[ $m -gt 0 ]]; then
+    printf "%dm %ds" "$m" "$sec"
+  else
+    printf "%ds" "$sec"
+  fi
+}
+
+# ------------------------------
+# 6. Countdown
+# ------------------------------
+# Measured against the wall clock, so it neither drifts nor loses time during suspend
+countdown() {
+  local remaining dur
+  while remaining=$(( TARGET_EPOCH - EPOCHSECONDS )); [[ $remaining -gt 0 ]]; do
+    dur=$(format_duration "$remaining")
+    printf "\r${H_CYAN}${MSG[COUNTDOWN]}${NC}\033[K" "$dur"
+    sleep 1
+  done
+  printf "\r\033[K"
+}
+
+# ------------------------------
+# 7. Ring alarm (loop until Enter)
+# ------------------------------
+ring_alarm() {
+  local bg_pid=""
+
+  # Stops our own sound loop; the loop's TERM trap stops the player it started
+  stop_alarm() {
+    trap - EXIT
+    if [[ -n "$bg_pid" ]]; then
+      kill "$bg_pid" 2>/dev/null || true
+      wait "$bg_pid" 2>/dev/null || true
+    fi
+    printf "\n${H_GREEN}${MSG[STOPPED]}${NC}\n"
+    exit 0
+  }
+  trap stop_alarm EXIT INT TERM HUP
+
+  local use_sound=0
+  if command -v pw-play >/dev/null 2>&1 && [[ -f "$SOUND_FILE" ]]; then
+    use_sound=1
+  else
+    printf "${H_YELLOW}${MSG[FALLBACK_BEEP]}${NC}\n"
+  fi
+
+  (
+    child=""
+    trap 'kill "$child" 2>/dev/null; exit 0' TERM
+    while true; do
+      if [[ $use_sound -eq 1 ]]; then
+        pw-play "$SOUND_FILE" 2>/dev/null &
+        child=$!
+        wait "$child" || true
+        sleep 0.3
+      else
+        printf '\a'
+        sleep 1
+      fi
+    done
+  ) &
+  bg_pid=$!
+
+  # Desktop notification (best-effort)
+  if command -v notify-send >/dev/null 2>&1; then
+    if [[ "$UI_LANG" == "zh" ]]; then
+      notify-send -u critical "timer" "⏰ 时间到！" 2>/dev/null || true
+    else
+      notify-send -u critical "timer" "⏰ Time's up!" 2>/dev/null || true
+    fi
+  fi
+
+  printf "${H_YELLOW}${MSG[RINGING]}${NC}\n"
+  # Wait for Enter, then stop
+  read -r || true
+  stop_alarm
+}
+
+# ------------------------------
+# 8. Main
+# ------------------------------
+if [[ $# -lt 1 ]]; then
+  printf "${H_RED}${MSG[USAGE]}${NC}\n"
+  exit 1
+fi
+
+case "$1" in
+  -h|--help)
+    printf "${MSG[USAGE]}\n"
+    exit 0
+    ;;
+esac
+
+parse_time "$@"
+dur=$(format_duration $(( TARGET_EPOCH - EPOCHSECONDS )))
+printf "${H_GREEN}${MSG[ALARM_SET]}${NC}\n" "$dur" "$(date -d "@$TARGET_EPOCH" +%H:%M)"
+
+countdown
+ring_alarm

@@ -1,0 +1,47 @@
+name: tuzi-proton-wrapper
+arch: amd64
+platform: linux
+version: ${VERSION}
+maintainer: SHORiN-KiWATA <fcl709@outlook.com>
+description: Simple Proton wrapper for running Windows executables
+homepage: https://github.com/SHORiN-KiWATA/proton-wrapper
+license: MIT
+
+contents:
+  - src: tuzi-proton-wrapper
+    dst: /usr/bin/tuzi-proton-wrapper
+    file_info: { mode: 0755 }
+  - src: target/release/tuzi-proton-wrapper-manager
+    dst: /usr/bin/tuzi-proton-wrapper-manager
+    file_info: { mode: 0755 }
+  - src: tuzi-proton-wrapper-manager
+    dst: /usr/bin/tuzi-proton-wrapper-configure
+    type: symlink
+  - src: tuzi-proton-wrapper-run-windows-program.desktop
+    dst: /usr/share/applications/tuzi-proton-wrapper-run-windows-program.desktop
+    file_info: { mode: 0644 }
+  - src: tuzi-proton-wrapper-windows-program-configure.desktop
+    dst: /usr/share/applications/tuzi-proton-wrapper-windows-program-configure.desktop
+    file_info: { mode: 0644 }
+  - src: tuzi-proton-wrapper-manager.desktop
+    dst: /usr/share/applications/tuzi-proton-wrapper-manager.desktop
+    file_info: { mode: 0644 }
+  - src: io.github.tuzi.proton_wrapper_manager.desktop
+    dst: /usr/share/applications/io.github.tuzi.proton_wrapper_manager.desktop
+    file_info: { mode: 0644 }
+  - src: io.github.tuzi.proton_wrapper_configure.desktop
+    dst: /usr/share/applications/io.github.tuzi.proton_wrapper_configure.desktop
+    file_info: { mode: 0644 }
+  - src: icons/tuzi-proton.png
+    dst: /usr/share/icons/hicolor/512x512/apps/tuzi-proton.png
+    file_info: { mode: 0644 }
+
+overrides:
+  deb:
+    depends: [bash, python3, curl, libc6 (>= 2.35), libgcc-s1, libwayland-client0, libxkbcommon0, libharfbuzz0b, libfreetype6, libfontconfig1, hicolor-icon-theme]
+    recommends: [gamescope, passt, mangohud, libnotify-bin, wget, xdg-desktop-portal, python3-gi, libvulkan1]
+    suggests: [gcc]
+  rpm:
+    depends: [bash, python3, curl, glibc >= 2.35, libgcc, libwayland-client, libxkbcommon, harfbuzz, freetype, fontconfig, hicolor-icon-theme]
+    recommends: [gamescope, passt, mangohud, libnotify, wget, xdg-desktop-portal, python3-gobject-base, vulkan-loader]
+    suggests: [gcc]
