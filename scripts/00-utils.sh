@@ -781,7 +781,7 @@ vt = 1
 
 [default_session]
 command = "/usr/bin/noctalia-greeter-session"
-user = "nobody"
+user = "greeter"
 CONF
 )
     if [ ! -f "$conf" ] || ! diff -q <(printf '%s\n' "$expected") "$conf" >/dev/null 2>&1; then
@@ -793,13 +793,19 @@ CONF
         log "$conf already points to Noctalia Greeter."
     fi
 
-    # 与 `noctalia-greeter-print-greetd-config` 的第一行一致：确保 greeter 用户存在，
-    # 并把它的家目录指向状态目录。Arch 自带 nobody（家目录默认 /），失败无妨。
-    useradd -r -s /usr/bin/nologin -d /var/lib/noctalia-greeter nobody 2>/dev/null || true
+    # greetd 的 greeter 用户由 greetd 包在安装时自动创建（/usr/lib/sysusers.d/greetd.conf）。
+    # 千万不要用 `nobody`：Arch 上 `nobody` 的家目录是 `/`（根目录），
+    # noctalia-greeter-apply-appearance 会以 greeter 用户的家目录为目标做 chown，
+    # 一旦指向 `/` 就会把整个根文件系统的属主递归改成 nobody，导致 sudo/pacman 等
+    # 全部失效（setuid 位虽在，但属主不再是 root，提权通道彻底断裂）。
+    if ! getent passwd greeter >/dev/null 2>&1; then
+        warn "greeter user not found; greetd may not start. Reinstall greetd or run: useradd -r -s /usr/bin/nologin -d /var/lib/noctalia-greeter greeter"
+    fi
 
     # 按官方要求初始化 /var/lib/noctalia-greeter、polkit 规则与 greeter.toml
+    # 用默认的 greeter 用户（与 noctalia-greeter-print-greetd-config 的 resolve_greeter_user 一致）。
     if command -v noctalia-greeter-apply-appearance >/dev/null 2>&1; then
-        exe env GREETER_USER=nobody noctalia-greeter-apply-appearance --setup-system \
+        exe env GREETER_USER=greeter noctalia-greeter-apply-appearance --setup-system \
             || warn "noctalia-greeter-apply-appearance --setup-system failed; the greeter will use its defaults."
     fi
 
