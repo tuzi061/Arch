@@ -96,7 +96,7 @@ if [ ${#MISSING_PKGS[@]} -gt 0 ]; then
 fi
 
 # --- [仓库地址] ---
-REPO_URL="https://github.com/tuzi061/umbriel-noctalia-setup"
+REPO_URL="https://github.com/tuzi061/Arch"
 TARBALL_URL="${REPO_URL}/archive/refs/heads/${TARGET_BRANCH}.tar.gz"
 
 printf "%b>>> Preparing to install from GitHub branch: %s on %s%b\n" "$BLUE" "$TARGET_BRANCH" "$ARCH_NAME" "$NC"
